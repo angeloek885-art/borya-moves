@@ -1,30 +1,34 @@
 package com.boryamoves;
 
+import com.boryamoves.mixin.BoryaPunchyMixin;
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 
-import net.minecraft.resources.ResourceLocation;
-
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import java.util.Locale;
 
 public class BoryaMoves implements ModInitializer {
-	public static final String MOD_ID = "borya-moves";
+    @Override
+    public void onInitialize() {
+        // Реагируем на сообщения, которые ты отправляешь в чат
+        ClientSendMessageEvents.CHAT.register(message -> checkDanceRequest(message));
 
-	// This logger is used to write text to the console and the log file.
-	// It is considered best practice to use your mod id as the logger's name.
-	// That way, it's clear which mod wrote info, warnings, and errors.
-	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+        // И на входящие сообщения в чате (например, от других игроков)
+        ClientReceiveMessageEvents.CHAT.register((message, signedMessage, sender, params, timestamp) -> {
+            checkDanceRequest(message.getString());
+        });
+    }
 
-	@Override
-	public void onInitialize() {
-		// This code runs as soon as Minecraft is in a mod-load-ready state.
-		// However, some things (like resources) may still be uninitialized.
-		// Proceed with mild caution.
+    private static void checkDanceRequest(String rawText) {
+        if (rawText == null) return;
+        String text = rawText.toLowerCase(Locale.ROOT);
 
-		LOGGER.info("Hello Fabric world!");
-	}
-
-	public static ResourceLocation id(String path) {
-		return new ResourceLocation(MOD_ID, path);
-	}
+        if (text.contains("станцуй") || text.contains("танцуй") || text.contains("потанцуй")
+                || text.contains("dance") || text.contains("гамбургер") || text.contains("hamburger")) {
+            // Запускаем танец примерно на 15 секунд (в кадрах рендера это ~600-900 тиков вызова setupAnim)
+            BoryaPunchyMixin.boryaDanceTicks = 900;
+        } else if (text.contains("хватит танцевать") || text.contains("стоп танец") || text.contains("stop dance")) {
+            BoryaPunchyMixin.boryaDanceTicks = 0;
+        }
+    }
 }
