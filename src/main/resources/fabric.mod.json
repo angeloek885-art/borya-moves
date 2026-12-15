@@ -3,7 +3,7 @@
 	"id": "borya-moves",
 	"version": "${version}",
 	"name": "Borya! Moves",
-	"description": "Applies Punchy! Moves locomotion and combat animations to Borya.",
+	"description": "Applies Punchy! Moves animations, Tie Guy dance, and PatPat petting to Borya.",
 	"authors": [
 		"Angel885"
 	],
@@ -23,6 +23,7 @@
 		"java": ">=17",
 		"fabric-api": "*",
 		"mcfriend": "*",
-		"punchy_moves": "*"
+		"punchy_moves": "*",
+		"patpat": "*"
 	}
 }
