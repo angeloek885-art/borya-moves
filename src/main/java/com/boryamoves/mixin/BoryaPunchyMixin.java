@@ -1,5 +1,6 @@
 package com.boryamoves.mixin;
 
+import com.boryamoves.BoryaMoves;
 import com.mojang.authlib.GameProfile;
 import net.donila.friend.entity.WalkerEntity;
 import net.minecraft.client.Minecraft;
@@ -24,10 +25,6 @@ public abstract class BoryaPunchyMixin {
     @Unique
     private static final Map<WalkerEntity, RemotePlayer> DUMMY_PLAYERS = new WeakHashMap<>();
 
-    // Таймер танца в тиках (20 тиков = 1 секунда)
-    @Unique
-    public static int boryaDanceTicks = 0;
-
     @Inject(method = "setupAnim", at = @At("TAIL"))
     private void boryamoves$applyPunchy(
             WalkerEntity entity,
@@ -40,9 +37,8 @@ public abstract class BoryaPunchyMixin {
     ) {
         if (!(entity.level() instanceof ClientLevel clientLevel)) return;
 
-        // Если запущен танец по просьбе из чата — проигрываем хореографию
-        if (boryaDanceTicks > 0) {
-            boryaDanceTicks--;
+        if (BoryaMoves.danceTicks > 0) {
+            BoryaMoves.danceTicks--;
             boryamoves$applyHamburgerDance((PlayerModel<?>) (Object) this, ageInTicks);
             return;
         }
@@ -113,11 +109,9 @@ public abstract class BoryaPunchyMixin {
 
     @Unique
     private static void boryamoves$applyHamburgerDance(PlayerModel<?> model, float ageInTicks) {
-        // Темп ~125 BPM (под бит мема California Gurls / I want a hamburger)
         float beat = ageInTicks * 0.42F;
         float halfBeat = beat * 0.5F;
 
-        // Сброс базовых позиций и углов
         model.head.setPos(0.0F, 0.0F, 0.0F);
         model.body.setPos(0.0F, 0.0F, 0.0F);
         model.rightArm.setPos(-5.0F, 2.0F, 0.0F);
@@ -125,7 +119,6 @@ public abstract class BoryaPunchyMixin {
         model.rightLeg.setPos(-1.9F, 12.0F, 0.0F);
         model.leftLeg.setPos(1.9F, 12.0F, 0.0F);
 
-        // Пружинящий присед корпуса и головы в такт биту
         float bounce = Math.abs(Mth.sin(beat)) * 2.2F;
         float sway = Mth.sin(halfBeat);
 
@@ -134,14 +127,12 @@ public abstract class BoryaPunchyMixin {
         model.rightArm.y = 2.0F + bounce;
         model.leftArm.y = 2.0F + bounce;
 
-        // Покачивание корпуса и наклоны головы
         model.body.zRot = sway * 0.16F;
         model.body.yRot = Mth.cos(halfBeat) * 0.25F;
         model.head.zRot = -sway * 0.22F;
         model.head.yRot = Mth.sin(halfBeat) * 0.35F;
         model.head.xRot = Mth.sin(beat) * 0.14F;
 
-        // Фирменные взмахи руками поочерёдно вверх и в стороны
         float armWaveR = Mth.sin(beat);
         float armWaveL = Mth.sin(beat + Mth.PI);
 
@@ -153,7 +144,6 @@ public abstract class BoryaPunchyMixin {
         model.leftArm.xRot = -0.6F - Mth.cos(halfBeat) * 0.5F;
         model.leftArm.yRot = sway * 0.3F;
 
-        // Поочерёдный шаг-перетоптывание ногами на месте
         float stepR = Math.max(0.0F, Mth.sin(halfBeat));
         float stepL = Math.max(0.0F, -Mth.sin(halfBeat));
 
@@ -165,7 +155,6 @@ public abstract class BoryaPunchyMixin {
         model.leftLeg.xRot = -stepL * 0.55F;
         model.leftLeg.zRot = -0.08F + sway * 0.08F;
 
-        // Синхронизируем второй слой скина (шапка, куртка, рукава, штаны)
         model.hat.copyFrom(model.head);
         model.jacket.copyFrom(model.body);
         model.rightSleeve.copyFrom(model.rightArm);
@@ -174,4 +163,3 @@ public abstract class BoryaPunchyMixin {
         model.leftPants.copyFrom(model.leftLeg);
     }
 }
-
