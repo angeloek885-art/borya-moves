@@ -1,7 +1,6 @@
-package com.boryamoves.mixin.client;
+package com.boryamoves.mixin;
 
 import com.mojang.authlib.GameProfile;
-import net.donila.friend.client.BoryaModel;
 import net.donila.friend.entity.WalkerEntity;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -17,7 +16,7 @@ import punchymoves.client.PlayerAnimationEngine;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-@Mixin(value = BoryaModel.class, priority = 2000, remap = false)
+@Mixin(targets = "net.donila.friend.client.BoryaModel", priority = 2000, remap = false)
 public abstract class BoryaPunchyMixin {
 
     @Unique
