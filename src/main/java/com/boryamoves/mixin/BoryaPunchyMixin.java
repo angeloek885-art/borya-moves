@@ -5,6 +5,7 @@ import net.donila.friend.entity.WalkerEntity;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -70,12 +71,28 @@ public abstract class BoryaPunchyMixin {
         dummy.setItemInHand(InteractionHand.OFF_HAND, entity.getOffhandItem());
         dummy.tickCount = entity.tickCount;
 
+        PlayerModel<?> model = (PlayerModel<?>) (Object) this;
+
+        // Обнуляем углы головы перед расчётом Punchy, чтобы не дублировать старый поворот
+        model.head.xRot = 0.0F;
+        model.head.yRot = 0.0F;
+        model.head.zRot = 0.0F;
+
         PlayerAnimationEngine.apply(
                 dummy,
-                (PlayerModel<?>) (Object) this,
+                model,
                 limbSwing,
                 limbSwingAmount,
                 ageInTicks
         );
+
+        // Прибавляем живой поворот головы (взгляд на игрока/цель) поверх наклона от Punchy! Moves
+        float yawRad = netHeadYaw * Mth.DEG_TO_RAD;
+        float pitchRad = headPitch * Mth.DEG_TO_RAD;
+        model.head.yRot += yawRad;
+        model.head.xRot += pitchRad;
+
+        // Синхронизируем второй слой головы (шапку/волосы)
+        model.hat.copyFrom(model.head);
     }
 }
