@@ -46,6 +46,11 @@ public abstract class BoryaPunchyMixin {
             return;
         }
 
+        // Сохраняем родной поворот головы Бори, который уже рассчитал сам мод mcfriend!
+        float originalHeadXRot = model.head.xRot;
+        float originalHeadYRot = model.head.yRot;
+        float originalHeadZRot = model.head.zRot;
+
         RemotePlayer dummy = DUMMY_PLAYERS.computeIfAbsent(entity, e ->
                 new RemotePlayer(clientLevel, new GameProfile(e.getUUID(), "Borya"))
         );
@@ -82,10 +87,6 @@ public abstract class BoryaPunchyMixin {
         dummy.setItemInHand(InteractionHand.OFF_HAND, entity.getOffhandItem());
         dummy.tickCount = entity.tickCount;
 
-        model.head.xRot = 0.0F;
-        model.head.yRot = 0.0F;
-        model.head.zRot = 0.0F;
-
         PlayerAnimationEngine.apply(
                 dummy,
                 model,
@@ -94,23 +95,18 @@ public abstract class BoryaPunchyMixin {
                 ageInTicks
         );
 
-        float partialTick = Minecraft.getInstance().getFrameTime();
-        float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
-        float headYaw = Mth.rotLerp(partialTick, entity.yHeadRotO, entity.yHeadRot);
-        float realNetYaw = Mth.clamp(Mth.wrapDegrees(headYaw - bodyYaw), -85.0F, 85.0F);
-        float realPitch = Mth.clamp(Mth.lerp(partialTick, entity.xRotO, entity.getXRot()), -80.0F, 80.0F);
-
-        float finalYaw = (Math.abs(realNetYaw) > 0.01F) ? realNetYaw : netHeadYaw;
-        float finalPitch = (Math.abs(realPitch) > 0.01F) ? realPitch : headPitch;
-
-        model.head.yRot += finalYaw * Mth.DEG_TO_RAD;
-        model.head.xRot += finalPitch * Mth.DEG_TO_RAD;
+        // Возвращаем родной поворот головы Бори, чтобы Punchy! Moves не фиксировал её в пол
+        model.head.xRot = originalHeadXRot;
+        model.head.yRot = originalHeadYRot;
+        model.head.zRot = originalHeadZRot;
         model.hat.copyFrom(model.head);
 
         // Двойное поглаживание игрока правой рукой по просьбе
         if (BoryaMoves.patArmAnimTicks > 0 || BoryaMoves.remainingPats > 0) {
             LocalPlayer player = Minecraft.getInstance().player;
             if (player != null) {
+                float partialTick = Minecraft.getInstance().getFrameTime();
+                float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
                 double dx = player.getX() - entity.getX();
                 double dz = player.getZ() - entity.getZ();
                 float targetYaw = (float) (Mth.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
@@ -132,13 +128,11 @@ public abstract class BoryaPunchyMixin {
 
     @Unique
     private static void boryamoves$applyTieGuyDance(PlayerModel<?> model, float ageInTicks) {
-        // Чёткий кач под бит (Target / DJ)
         float beat = ageInTicks * 0.48F;
         float halfBeat = beat * 0.5F;
         float bounce = Math.abs(Mth.sin(beat)) * 1.4F;
         float sway = Mth.sin(halfBeat);
 
-        // Базовые координаты костей
         model.head.setPos(0.0F, 0.0F, 0.0F);
         model.body.setPos(0.0F, 0.0F, 0.0F);
         model.rightArm.setPos(-5.0F, 2.0F, 0.0F);
@@ -146,32 +140,27 @@ public abstract class BoryaPunchyMixin {
         model.rightLeg.setPos(-1.9F, 12.0F, 0.0F);
         model.leftLeg.setPos(1.9F, 12.0F, 0.0F);
 
-        // Лёгкий присед и наклон корпуса вбок, как на кадре из видео
         model.body.y = bounce;
         model.body.zRot = -0.14F + sway * 0.09F;
         model.body.yRot = 0.22F + sway * 0.12F;
         model.body.xRot = 0.08F;
 
-        // Голова чуть наклонена и кивает в такт (взгляд вперёд)
         model.head.y = bounce;
         model.head.x = -sway * 0.35F;
         model.head.zRot = 0.18F - sway * 0.12F;
         model.head.yRot = -0.18F - sway * 0.10F;
         model.head.xRot = 0.08F + Math.abs(Mth.sin(beat)) * 0.16F;
 
-        // Правая рука поднята к лицу / ко рту (фирменный жест с ухмылкой) и слегка качается
         model.rightArm.y = 2.0F + bounce;
         model.rightArm.xRot = -1.75F + Mth.sin(beat) * 0.14F;
         model.rightArm.yRot = -0.52F + sway * 0.08F;
         model.rightArm.zRot = -0.25F;
 
-        // Левая рука упёрта в бок (на пояс)
         model.leftArm.y = 2.0F + bounce;
         model.leftArm.xRot = 0.28F;
         model.leftArm.yRot = 0.35F;
         model.leftArm.zRot = -0.55F - sway * 0.08F;
 
-        // Ноги: упор с лёгким переступанием и покачиванием коленей в ритм
         float stepR = Math.max(0.0F, Mth.sin(halfBeat));
         float stepL = Math.max(0.0F, -Mth.sin(halfBeat));
 
@@ -183,7 +172,6 @@ public abstract class BoryaPunchyMixin {
         model.leftLeg.xRot = 0.14F - stepL * 0.28F;
         model.leftLeg.zRot = -0.14F;
 
-        // Синхронизация второго слоя скина
         model.hat.copyFrom(model.head);
         model.jacket.copyFrom(model.body);
         model.rightSleeve.copyFrom(model.rightArm);
