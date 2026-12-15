@@ -2,6 +2,7 @@ package com.boryamoves.mixin;
 
 import com.mojang.authlib.GameProfile;
 import net.donila.friend.entity.WalkerEntity;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.RemotePlayer;
@@ -73,7 +74,7 @@ public abstract class BoryaPunchyMixin {
 
         PlayerModel<?> model = (PlayerModel<?>) (Object) this;
 
-        // Обнуляем углы головы перед расчётом Punchy, чтобы не дублировать старый поворот
+        // Сбрасываем углы головы перед расчётом Punchy! Moves
         model.head.xRot = 0.0F;
         model.head.yRot = 0.0F;
         model.head.zRot = 0.0F;
@@ -86,13 +87,19 @@ public abstract class BoryaPunchyMixin {
                 ageInTicks
         );
 
-        // Прибавляем живой поворот головы (взгляд на игрока/цель) поверх наклона от Punchy! Moves
-        float yawRad = netHeadYaw * Mth.DEG_TO_RAD;
-        float pitchRad = headPitch * Mth.DEG_TO_RAD;
-        model.head.yRot += yawRad;
-        model.head.xRot += pitchRad;
+        // Берём реальный угол взгляда Бори напрямую из сущности с плавной интерполяцией кадра
+        float partialTick = Minecraft.getInstance().getFrameTime();
+        float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
+        float headYaw = Mth.rotLerp(partialTick, entity.yHeadRotO, entity.yHeadRot);
+        float realNetYaw = Mth.clamp(Mth.wrapDegrees(headYaw - bodyYaw), -85.0F, 85.0F);
+        float realPitch = Mth.clamp(Mth.lerp(partialTick, entity.xRotO, entity.getXRot()), -80.0F, 80.0F);
 
-        // Синхронизируем второй слой головы (шапку/волосы)
+        // Применяем поворот головы (если netHeadYaw был ненулевым, приоритет у реального угла сущности)
+        float finalYaw = (Math.abs(realNetYaw) > 0.01F) ? realNetYaw : netHeadYaw;
+        float finalPitch = (Math.abs(realPitch) > 0.01F) ? realPitch : headPitch;
+
+        model.head.yRot += finalYaw * Mth.DEG_TO_RAD;
+        model.head.xRot += finalPitch * Mth.DEG_TO_RAD;
         model.hat.copyFrom(model.head);
     }
 }
