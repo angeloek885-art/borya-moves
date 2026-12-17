@@ -64,7 +64,6 @@ public abstract class BoryaPunchyMixin {
         dummy.xo = entity.xo;
         dummy.yo = entity.yo;
         dummy.zo = entity.zo;
-        dummy.setDeltaMovement(entity.getDeltaMovement());
 
         dummy.setYRot(entity.getYRot());
         dummy.yRotO = entity.yRotO;
@@ -75,8 +74,29 @@ public abstract class BoryaPunchyMixin {
         dummy.yHeadRot = entity.yHeadRot;
         dummy.yHeadRotO = entity.yHeadRotO;
 
+        // Синхронизируем состояние посадки в лодку/транспорт
+        float effectiveLimbSwing = limbSwing;
+        float effectiveLimbSwingAmount = limbSwingAmount;
+
+        if (entity.isPassenger() && entity.getVehicle() != null) {
+            if (dummy.getVehicle() != entity.getVehicle()) {
+                dummy.startRiding(entity.getVehicle(), true);
+            }
+            model.riding = true;
+            dummy.setSprinting(false);
+            dummy.setDeltaMovement(0.0, 0.0, 0.0);
+            effectiveLimbSwing = 0.0F;
+            effectiveLimbSwingAmount = 0.0F;
+        } else {
+            if (dummy.isPassenger()) {
+                dummy.stopRiding();
+            }
+            model.riding = false;
+            dummy.setSprinting(entity.isSprinting());
+            dummy.setDeltaMovement(entity.getDeltaMovement());
+        }
+
         dummy.setOnGround(entity.onGround());
-        dummy.setSprinting(entity.isSprinting());
         dummy.setShiftKeyDown(entity.isCrouching());
         dummy.swinging = entity.swinging;
         dummy.swingTime = entity.swingTime;
@@ -90,8 +110,8 @@ public abstract class BoryaPunchyMixin {
         PlayerAnimationEngine.apply(
                 dummy,
                 model,
-                limbSwing,
-                limbSwingAmount,
+                effectiveLimbSwing,
+                effectiveLimbSwingAmount,
                 ageInTicks
         );
 
